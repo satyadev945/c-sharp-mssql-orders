@@ -1,0 +1,23 @@
+services:
+  api:
+    build: .
+    ports:
+      - "8080:8080"
+    environment:
+      ASPNETCORE_URLS: http://+:8080
+      DB_HOST: db
+      DB_PORT: "1433"
+      DB_NAME: ordersdb
+      DB_USER: sa
+      DB_PASSWORD: ChangeMe_123
+      ConnectionStrings__OrdersDb: "Server=db,1433;Database=ordersdb;User Id=sa;Password=ChangeMe_123;TrustServerCertificate=True;Encrypt=False;Pooling=True"
+    depends_on:
+      - db
+  db:
+    image: mcr.microsoft.com/mssql/server:2019-latest
+    environment:
+      ACCEPT_EULA: "Y"
+      MSSQL_SA_PASSWORD: ChangeMe_123
+      MSSQL_PID: Express
+    ports:
+      - "1433:1433"

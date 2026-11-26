@@ -1,0 +1,47 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: csharp-mssql-orders
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: csharp-mssql-orders
+  template:
+    metadata:
+      labels:
+        app: csharp-mssql-orders
+    spec:
+      containers:
+        - name: api
+          image: csharp-mssql-orders:local
+          ports:
+            - containerPort: 8080
+          env:
+            - name: ASPNETCORE_URLS
+              value: http://+:8080
+            - name: DB_HOST
+              valueFrom:
+                secretKeyRef:
+                  name: mssql-secret
+                  key: host
+            - name: DB_PORT
+              value: "1433"
+            - name: DB_NAME
+              valueFrom:
+                secretKeyRef:
+                  name: mssql-secret
+                  key: database
+            - name: ConnectionStrings__OrdersDb
+              value: "Server=$(DB_HOST),$(DB_PORT);Database=$(DB_NAME);User Id=sa;Password=$(DB_PASSWORD);TrustServerCertificate=True;Encrypt=False;Pooling=True"
+            - name: DB_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: mssql-secret
+                  key: password
+          readinessProbe:
+            httpGet:
+              path: /api/health/db
+              port: 8080
+            initialDelaySeconds: 15
+            periodSeconds: 10
