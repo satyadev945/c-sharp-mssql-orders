@@ -1,4 +1,4 @@
-using Microsoft.Data.SqlClient;
+using Npgsql;
 using Microsoft.EntityFrameworkCore;
 using Orders.Api.Data;
 using Orders.Api.Entities;
@@ -17,16 +17,17 @@ public sealed class SqlOrderRepository : ISqlOrderRepository
     public async Task<List<Order>> FindRecentAsync(string status, int limit)
     {
         const string sql = """
-            SELECT TOP (@limit) order_id, customer_id, status, total_amount, created_at
-            FROM [dbo].[orders] WITH (NOLOCK)
-            WHERE ISNULL(status, 'NEW') = @status
-              AND created_at >= DATEADD(day, -30, GETDATE())
-              AND LEN(status) > 0
+            SELECT order_id, customer_id, status, total_amount, created_at
+            FROM orders
+            WHERE COALESCE(status, 'NEW') = @status
+              AND created_at >= CURRENT_TIMESTAMP - INTERVAL '30 days'
+              AND LENGTH(status) > 0
             ORDER BY order_id DESC
+            LIMIT @limit
             """;
 
         return await _db.Orders
-            .FromSqlRaw(sql, new SqlParameter("@limit", limit), new SqlParameter("@status", status))
+            .FromSqlRaw(sql, new NpgsqlParameter("limit", limit), new NpgsqlParameter("status", status))
             .AsNoTracking()
             .ToListAsync();
     }
@@ -47,14 +48,14 @@ public sealed class SqlOrderRepository : ISqlOrderRepository
     public async Task TouchAsync(int orderId)
     {
         await _db.Database.ExecuteSqlRawAsync(
-            "EXEC dbo.usp_touch_order @order_id = @orderId",
-            new SqlParameter("@orderId", orderId));
+            "CALL usp_touch_order(@orderId)",
+            new NpgsqlParameter("orderId", orderId));
     }
 
     public async Task<bool> CanConnectAsync()
     {
         var result = await _db.Database
-            .SqlQueryRaw<int>("SELECT CASE WHEN @@VERSION LIKE '%Microsoft%' THEN 1 ELSE 0 END AS [Value]")
+            .SqlQueryRaw<int>("SELECT 1 AS \"Value\"")
             .ToListAsync();
         return result.Single() == 1;
     }

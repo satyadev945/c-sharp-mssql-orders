@@ -1,7 +1,7 @@
 using System.Text.Json;
 using Amazon.SecretsManager;
 using Amazon.SecretsManager.Model;
-using Microsoft.Data.SqlClient;
+using Npgsql;
 
 namespace Orders.Api.Data;
 
@@ -16,7 +16,7 @@ public static class OrdersConnectionStringFactory
     {
         var baseString = configuration.GetConnectionString("OrdersDb")
             ?? throw new InvalidOperationException("ConnectionStrings:OrdersDb is missing.");
-        var builder = new SqlConnectionStringBuilder(baseString);
+        var builder = new NpgsqlConnectionStringBuilder(baseString);
 
         var secretName = configuration["Database:SecretName"];
         if (!string.IsNullOrWhiteSpace(secretName))
@@ -29,7 +29,7 @@ public static class OrdersConnectionStringFactory
                 throw new InvalidOperationException("The database secret must hold 'username' and 'password'.");
             }
 
-            builder.UserID = user.GetString() ?? "";
+            builder.Username =user.GetString() ?? "";
             builder.Password = password.GetString() ?? "";
         }
 

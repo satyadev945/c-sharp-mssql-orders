@@ -35,7 +35,7 @@ using (var secretsManager = builder.Configuration.GetAWSOptions().CreateServiceC
 }
 
 builder.Services.AddDbContext<OrdersDbContext>(options =>
-    options.UseSqlServer(ordersConnectionString));
+    options.UseNpgsql(ordersConnectionString));
 builder.Services.AddScoped<ISqlOrderRepository, SqlOrderRepository>();
 builder.Services.AddScoped<IEfOrderRepository, EfOrderRepository>();
 builder.Services.AddScoped<OrderService>();
