@@ -1,4 +1,4 @@
-FROM mcr.microsoft.com/dotnet/sdk:8.0 AS build
+FROM mcr.microsoft.com/dotnet/sdk:10.0 AS build
 WORKDIR /src
 COPY Orders.sln .
 COPY src/Orders.Api/Orders.Api.csproj src/Orders.Api/
@@ -6,7 +6,7 @@ RUN dotnet restore src/Orders.Api/Orders.Api.csproj
 COPY src/Orders.Api/ src/Orders.Api/
 RUN dotnet publish src/Orders.Api/Orders.Api.csproj -c Release -o /app
 
-FROM mcr.microsoft.com/dotnet/aspnet:8.0
+FROM mcr.microsoft.com/dotnet/aspnet:10.0
 WORKDIR /app
 COPY --from=build /app .
 ENV ASPNETCORE_URLS=http://+:8080
