@@ -2,7 +2,7 @@ using System.IO.Compression;
 using Azure.Identity;
 using Azure.Security.KeyVault.Secrets;
 using Microsoft.AspNetCore.ResponseCompression;
-using Microsoft.Data.SqlClient;
+using Npgsql;
 using Microsoft.EntityFrameworkCore;
 using Orders.Api.Data;
 using Orders.Api.Repositories;
@@ -21,7 +21,7 @@ if (!string.IsNullOrEmpty(keyVaultUrl) && !string.IsNullOrEmpty(passwordSecretNa
     var secretResponse = await secretClient.GetSecretAsync(passwordSecretName);
     var password = secretResponse.Value.Value;
 
-    var sqlBuilder = new SqlConnectionStringBuilder(connectionString)
+    var sqlBuilder = new NpgsqlConnectionStringBuilder(connectionString)
     {
         Password = password
     };
@@ -31,12 +31,12 @@ if (!string.IsNullOrEmpty(keyVaultUrl) && !string.IsNullOrEmpty(passwordSecretNa
 builder.Services.AddControllers();
 // cr-dotnet-0013: EF Core with connection resiliency for Azure SQL
 builder.Services.AddDbContext<OrdersDbContext>(options =>
-    options.UseSqlServer(connectionString, sqlOptions =>
+    options.UseNpgsql(connectionString, sqlOptions =>
     {
         sqlOptions.EnableRetryOnFailure(
             maxRetryCount: 5,
             maxRetryDelay: TimeSpan.FromSeconds(30),
-            errorNumbersToAdd: null);
+            errorCodesToAdd: null);
         sqlOptions.CommandTimeout(60);
     }));
 builder.Services.AddScoped<ISqlOrderRepository, SqlOrderRepository>();

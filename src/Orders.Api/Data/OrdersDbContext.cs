@@ -23,7 +23,7 @@ public sealed class OrdersDbContext : DbContext
             entity.Property(e => e.Email).HasColumnName("email").HasColumnType("nvarchar(320)");
             entity.Property(e => e.IsActive).HasColumnName("is_active").HasColumnType("bit");
             entity.Property(e => e.CreatedAt).HasColumnName("created_at").HasColumnType("datetime")
-                .HasDefaultValueSql("GETDATE()");
+                .HasDefaultValueSql("CURRENT_TIMESTAMP");
         });
 
         modelBuilder.Entity<Order>(entity =>
@@ -35,7 +35,7 @@ public sealed class OrdersDbContext : DbContext
             entity.Property(e => e.Status).HasColumnName("status").HasColumnType("nvarchar(32)");
             entity.Property(e => e.TotalAmount).HasColumnName("total_amount").HasColumnType("decimal(12,2)");
             entity.Property(e => e.CreatedAt).HasColumnName("created_at").HasColumnType("datetime")
-                .HasDefaultValueSql("GETDATE()");
+                .HasDefaultValueSql("CURRENT_TIMESTAMP");
         });
     }
 }

@@ -41,7 +41,7 @@ public sealed class SqlOrderRepository : ISqlOrderRepository
     public async Task TouchAsync(int orderId)
     {
         await _context.Database.ExecuteSqlRawAsync(
-            "EXEC dbo.usp_touch_order @order_id = {0}", orderId);
+            "CALL usp_touch_order(p_order_id => {0})", orderId);
     }
 
     public async Task<bool> CanConnectAsync()
