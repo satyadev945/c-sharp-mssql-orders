@@ -42,7 +42,7 @@ builder.Services.Configure<GzipCompressionProviderOptions>(options =>
 
 builder.Services.AddControllers();
 builder.Services.AddDbContext<OrdersDbContext>(options =>
-    options.UseSqlServer(builder.Configuration.GetConnectionString("OrdersDb")));
+    options.UseNpgsql(builder.Configuration.GetConnectionString("OrdersDb")));
 builder.Services.AddScoped<ISqlOrderRepository, SqlOrderRepository>();
 builder.Services.AddScoped<IEfOrderRepository, EfOrderRepository>();
 builder.Services.AddScoped<OrderService>();

@@ -1,4 +1,5 @@
 using Microsoft.EntityFrameworkCore;
+using Npgsql;
 using Orders.Api.Data;
 using Orders.Api.Entities;
 
@@ -17,12 +18,13 @@ public sealed class SqlOrderRepository : ISqlOrderRepository
     {
         return await _db.Orders
             .FromSqlInterpolated($"""
-                SELECT TOP ({limit}) order_id, customer_id, status, total_amount, created_at
-                FROM [dbo].[orders] WITH (NOLOCK)
-                WHERE ISNULL(status, 'NEW') = {status}
-                  AND created_at >= DATEADD(day, -30, GETDATE())
-                  AND LEN(status) > 0
+                SELECT order_id, customer_id, status, total_amount, created_at
+                FROM orders
+                WHERE COALESCE(status, 'NEW') = {status}
+                  AND created_at >= CURRENT_TIMESTAMP - INTERVAL '30 days'
+                  AND LENGTH(status) > 0
                 ORDER BY order_id DESC
+                LIMIT {limit}
                 """)
             .AsNoTracking()
             .ToListAsync();
@@ -43,13 +45,17 @@ public sealed class SqlOrderRepository : ISqlOrderRepository
 
     public async Task TouchAsync(int orderId)
     {
-        await _db.Database.ExecuteSqlInterpolatedAsync($"EXEC dbo.usp_touch_order @order_id = {orderId}");
+        await using var connection = new NpgsqlConnection(_db.Database.GetConnectionString());
+        await connection.OpenAsync();
+        await using var command = new NpgsqlCommand("CALL usp_touch_order(@order_id)", connection);
+        command.Parameters.Add(new NpgsqlParameter("order_id", NpgsqlTypes.NpgsqlDbType.Integer) { Value = orderId });
+        await command.ExecuteNonQueryAsync();
     }
 
     public async Task<bool> CanConnectAsync()
     {
         var ok = await _db.Database
-            .SqlQuery<int>($"SELECT CASE WHEN @@VERSION LIKE '%Microsoft%' THEN 1 ELSE 0 END AS [Value]")
+            .SqlQuery<int>($"SELECT 1 AS \"Value\"")
             .SingleAsync();
         return ok == 1;
     }
